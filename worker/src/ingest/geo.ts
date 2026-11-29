@@ -11,6 +11,11 @@ export type Location = {
 
 const IGNORED_COUNTRIES = new Set(["ZZ", "XX", "T1"]);
 
+export function normalizeCountry(value: string | undefined) {
+  const code = (value ?? "").toUpperCase();
+  return /^[A-Z]{2}$/.test(code) && !IGNORED_COUNTRIES.has(code) ? code : "";
+}
+
 let regionNames: Intl.DisplayNames | null = null;
 
 export function countryName(code: string) {
@@ -63,9 +68,7 @@ function rawLocation(request: Request): RawLocation {
 
 export function locate(request: Request): Location {
   const raw = rawLocation(request);
-  const code = (raw.country ?? "").toUpperCase();
-  const country =
-    /^[A-Z]{2}$/.test(code) && !IGNORED_COUNTRIES.has(code) ? code : "";
+  const country = normalizeCountry(raw.country);
   if (!country)
     return {
       country: "",
