@@ -175,7 +175,10 @@ function DownloadsReport() {
         <ServedNote
           syncedThrough={syncedThrough}
           failed={servedQuery.isError}
-          clicksFailed={clicksQuery.isError}
+          clicksFailed={
+            clicksQuery.isError ||
+            (tab === DownloadsTab.sources && mirrorClicksQuery.isError)
+          }
         />
       </LazyLoader>
     </ReportLayout>

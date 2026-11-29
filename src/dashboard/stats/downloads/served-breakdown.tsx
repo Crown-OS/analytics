@@ -33,6 +33,23 @@ const clicksColumn = (
   align: "right",
 });
 
+function withClickOnlyRows(
+  items: ServedBreakdownItem[],
+  clicks: Map<string, number> | undefined,
+) {
+  const names = new Set(items.map((item) => item.name));
+  const clickOnly = [...(clicks?.keys() ?? [])]
+    .filter((name) => !names.has(name))
+    .map((name) => ({ name, served: 0 }));
+  return [...items, ...clickOnly];
+}
+
+const byServedThenClicks =
+  (clicks: Map<string, number> | undefined) =>
+  (a: ServedBreakdownItem, b: ServedBreakdownItem) =>
+    b.served - a.served ||
+    (clicks?.get(b.name) ?? 0) - (clicks?.get(a.name) ?? 0);
+
 export function ServedBreakdown({
   items,
   dimensionLabel,
@@ -50,10 +67,10 @@ export function ServedBreakdown({
 }) {
   const rows = useMemo(
     () =>
-      [...(items ?? [])]
-        .sort((a, b) => b.served - a.served)
+      withClickOnlyRows(items ?? [], clicks)
+        .sort(byServedThenClicks(clicks))
         .slice(0, MAX_ITEMS),
-    [items],
+    [items, clicks],
   );
   const total = useMemo(
     () => (items ?? []).reduce((sum, item) => sum + item.served, 0),
