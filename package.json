@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "wrangler d1 migrations apply crownos-analytics --remote",
     "db:migrate:local": "wrangler d1 migrations apply crownos-analytics --local",
+    "import:cloudflare": "bun worker/scripts/import-cloudflare.ts",
     "preview": "bun run build && wrangler dev",
     "deploy": "bun run build && wrangler d1 migrations apply crownos-analytics --remote && wrangler deploy"
   },
