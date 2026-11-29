@@ -1,0 +1,64 @@
+import { createContext, type ReactNode, useContext } from "react";
+
+// Update this object when new feature flags are added to the frontend.
+type FeatureFlags = Record<never, boolean>;
+
+export const siteContextDefaultValue = {
+  domain: "",
+  /** offset in seconds from UTC at site load time, @example 7200 */
+  offset: 0,
+  hasGoals: false,
+  hasProps: false,
+  funnelsAvailable: false,
+  explorationAvailable: false,
+  explorationJourneyEndEvent: "",
+  explorationMaxJourneySteps: 0,
+  propsAvailable: false,
+  siteSegmentsAvailable: false,
+  siteAnnotationsAvailable: false,
+  conversionsOptedOut: false,
+  funnelsOptedOut: false,
+  propsOptedOut: false,
+  revenueGoals: [] as { display_name: string; currency: "USD" }[],
+  funnels: [] as { id: number; name: string; steps_count: number }[],
+  /** date in YYYY-MM-DD, @example "2023-01-01" */
+  statsBegin: "",
+  /** date in YYYY-MM-DD, @example "2023-04-01" */
+  nativeStatsBegin: "",
+  embedded: false,
+  background: undefined as string | undefined,
+  isDbip: false,
+  flags: {} as FeatureFlags,
+  shared: false,
+  isConsolidatedView: false,
+  showEmailReportsCta: false,
+};
+
+export type PlausibleSite = typeof siteContextDefaultValue;
+
+export function parseSite(json: Partial<PlausibleSite>): PlausibleSite {
+  return {
+    ...siteContextDefaultValue,
+    ...json,
+    shared: false,
+    embedded: false,
+  };
+}
+
+const SiteContext = createContext(siteContextDefaultValue);
+
+export const useSiteContext = () => {
+  return useContext(SiteContext);
+};
+
+const SiteContextProvider = ({
+  site,
+  children,
+}: {
+  site: PlausibleSite;
+  children: ReactNode;
+}) => {
+  return <SiteContext.Provider value={site}>{children}</SiteContext.Provider>;
+};
+
+export default SiteContextProvider;

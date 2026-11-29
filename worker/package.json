@@ -1,0 +1,18 @@
+{
+  "name": "crownos-analytics-worker",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "isbot": "5"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
+    "typescript": "^5",
+    "vitest": "3"
+  }
+}

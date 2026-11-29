@@ -1,0 +1,51 @@
+{
+  "name": "crownos-analytics",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "lint": "biome check",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "wrangler d1 migrations apply crownos-analytics --remote",
+    "db:migrate:local": "wrangler d1 migrations apply crownos-analytics --local",
+    "preview": "bun run build && wrangler dev",
+    "deploy": "bun run build && wrangler d1 migrations apply crownos-analytics --remote && wrangler deploy"
+  },
+  "dependencies": {
+    "@headlessui/react": "^2.2.0",
+    "@heroicons/react": "^2.2.0",
+    "@jsonurl/jsonurl": "^1.1.7",
+    "@popperjs/core": "^2.11.8",
+    "@tanstack/react-query": "^5.51.1",
+    "classnames": "^2.5.1",
+    "d3": "^7.9.0",
+    "dayjs": "^1.11.13",
+    "flatpickr": "^4.6.13",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-flatpickr": "3.10.5",
+    "react-intersection-observer": "^9.13.0",
+    "react-popper": "^2.3.0",
+    "react-router-dom": "^6.30.0",
+    "topojson-client": "^3.1.0",
+    "visionscarto-world-atlas": "^1.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.2.0",
+    "@tailwindcss/forms": "^0.5.10",
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/d3": "^7.4.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/react-flatpickr": "^3.8.11",
+    "@types/topojson-client": "^3.1.4",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "wrangler": "4.169.1"
+  },
+  "packageManager": "bun@1.4.2"
+}
