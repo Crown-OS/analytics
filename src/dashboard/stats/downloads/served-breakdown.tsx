@@ -15,16 +15,36 @@ import type { ServedBreakdownItem } from "./downloads-api";
 const MAX_ITEMS = 9;
 export const DOWNLOADS_BAR_COLOR = "bg-indigo-50 group-hover/row:bg-indigo-100";
 
+const formattedCount = (count: number) => (
+  <MetricValueWrapper>
+    <span title={numberLongFormatter(count)}>
+      {numberShortFormatter(count)}
+    </span>
+  </MetricValueWrapper>
+);
+
+const clicksColumn = (
+  clicks: Map<string, number>,
+): ColumnConfiguration<ServedBreakdownItem> => ({
+  key: "clicks",
+  renderLabel: () => "Clicks",
+  renderCell: (row) => formattedCount(clicks.get(row.name) ?? 0),
+  width: DEFAULT_METRIC_COLUMN_WIDTH,
+  align: "right",
+});
+
 export function ServedBreakdown({
   items,
   dimensionLabel,
   renderIcon,
+  clicks,
   isPending,
   isPlaceholderData,
 }: {
   items: ServedBreakdownItem[] | undefined;
   dimensionLabel: string;
   renderIcon: (name: string) => ReactNode;
+  clicks?: Map<string, number>;
   isPending: boolean;
   isPlaceholderData: boolean;
 }) {
@@ -59,16 +79,11 @@ export function ServedBreakdown({
         ),
         align: "left",
       },
+      ...(clicks ? [clicksColumn(clicks)] : []),
       {
         key: "served",
         renderLabel: () => "Downloads",
-        renderCell: (row) => (
-          <MetricValueWrapper>
-            <span title={numberLongFormatter(row.served)}>
-              {numberShortFormatter(row.served)}
-            </span>
-          </MetricValueWrapper>
-        ),
+        renderCell: (row) => formattedCount(row.served),
         width: DEFAULT_METRIC_COLUMN_WIDTH,
         align: "right",
       },
@@ -85,7 +100,7 @@ export function ServedBreakdown({
         hideOnMobile: true,
       },
     ];
-  }, [rows, total, dimensionLabel, renderIcon]);
+  }, [rows, total, dimensionLabel, renderIcon, clicks]);
 
   return (
     <div className="w-full" style={{ minHeight: `${MIN_HEIGHT}px` }}>

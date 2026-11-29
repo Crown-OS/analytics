@@ -15,6 +15,7 @@ import {
   type DateRange,
   DOWNLOAD_GOAL,
   fetchServedDownloads,
+  MIRROR_PROP,
   type ServedDownloads,
 } from "./downloads-api";
 
@@ -98,6 +99,25 @@ async function fetchClicks(
   };
 }
 
+async function fetchMirrorClicks(
+  site: PlausibleSite,
+  dashboardState: DashboardState,
+): Promise<Map<string, number>> {
+  const response = await stats<QueryApiResponse>(
+    site,
+    buildQuery(dashboardState, {
+      metrics: ["events"],
+      dimensions: [`event:props:${MIRROR_PROP}`],
+      alwaysOnFilters: [DOWNLOAD_GOAL_FILTER],
+    }),
+  );
+  const byMirror = new Map<string, number>();
+  for (const row of response.results) {
+    if (row) byMirror.set(row.dimensions[0], Number(row.metrics[0] ?? 0));
+  }
+  return byMirror;
+}
+
 export function useDownloadsDateRange(enabled: boolean) {
   const site = useSiteContext();
   const { dashboardState } = useDashboardStateContext();
@@ -129,6 +149,18 @@ export function useServedDownloads(dateRange: DateRange | undefined) {
     queryKey: ["downloads-served", dateRange],
     queryFn: () => fetchServedDownloads(dateRange as DateRange),
     staleTime: 5 * 60 * 1000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useMirrorClicks(enabled: boolean) {
+  const site = useSiteContext();
+  const { dashboardState } = useDashboardStateContext();
+  return useQuery({
+    enabled,
+    queryKey: ["downloads-mirror-clicks", { dashboardState }],
+    queryFn: () => fetchMirrorClicks(site, dashboardState),
+    staleTime: useStaleTime(),
     placeholderData: keepPreviousData,
   });
 }

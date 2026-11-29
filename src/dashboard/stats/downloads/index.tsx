@@ -19,10 +19,11 @@ import {
 import { DownloadsStats } from "./downloads-stats";
 import { PlacementBreakdown } from "./placement-breakdown";
 import { ServedBreakdown } from "./served-breakdown";
-import { CountryIcon, ServedOsIcon } from "./served-icons";
+import { CountryIcon, ServedOsIcon, ServedSourceIcon } from "./served-icons";
 import {
   useDownloadClicks,
   useDownloadsDateRange,
+  useMirrorClicks,
   useServedDownloads,
 } from "./use-downloads";
 
@@ -31,6 +32,7 @@ const formatSyncedDate = (date: string) =>
 
 enum DownloadsTab {
   overTime = "over-time",
+  sources = "sources",
   countries = "countries",
   operatingSystems = "operating-systems",
   placement = "placement",
@@ -38,6 +40,7 @@ enum DownloadsTab {
 
 const TABS = [
   { value: DownloadsTab.overTime, label: "Over time" },
+  { value: DownloadsTab.sources, label: "Sources" },
   { value: DownloadsTab.countries, label: "Countries" },
   { value: DownloadsTab.operatingSystems, label: "Operating systems" },
   { value: DownloadsTab.placement, label: "Placement" },
@@ -75,6 +78,9 @@ function DownloadsReport() {
   const dateRangeQuery = useDownloadsDateRange(visible);
   const clicksQuery = useDownloadClicks(visible);
   const servedQuery = useServedDownloads(dateRangeQuery.data);
+  const mirrorClicksQuery = useMirrorClicks(
+    visible && tab === DownloadsTab.sources,
+  );
 
   const served = servedQuery.data;
   const clicks = clicksQuery.data;
@@ -86,7 +92,7 @@ function DownloadsReport() {
       name: "Served downloads",
       value: served?.total ?? null,
       hint: syncedThrough
-        ? `Synced through ${formatSyncedDate(syncedThrough)}`
+        ? `SourceForge synced through ${formatSyncedDate(syncedThrough)}`
         : undefined,
     },
     {
@@ -111,6 +117,15 @@ function DownloadsReport() {
         isLoading={
           !dateRangeQuery.data || servedQuery.isPending || clicksQuery.isPending
         }
+      />
+    ),
+    [DownloadsTab.sources]: (
+      <ServedBreakdown
+        {...servedTabProps}
+        items={served?.sources}
+        dimensionLabel="Source"
+        renderIcon={ServedSourceIcon}
+        clicks={mirrorClicksQuery.data}
       />
     ),
     [DownloadsTab.countries]: (
@@ -231,13 +246,13 @@ function ServedNote({
   clicksFailed: boolean;
 }) {
   const synced = syncedThrough
-    ? ` Synced through ${formatSyncedDate(syncedThrough)}.`
+    ? ` SourceForge is synced through ${formatSyncedDate(syncedThrough)}.`
     : "";
   return (
     <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
       {failed
         ? "Served downloads could not be loaded."
-        : `Served downloads are ISO downloads reported daily by SourceForge and ignore dashboard filters.${synced}`}
+        : `Served downloads are ISO downloads that Cloudflare counts as they start and SourceForge reports daily. They ignore dashboard filters.${synced}`}
       {clicksFailed && " Download clicks could not be loaded."}
     </p>
   );

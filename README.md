@@ -31,7 +31,7 @@ bun run deploy                                    # build, apply D1 migrations, 
 
 The Google OAuth client needs `https://analytics.crownos.org/auth/callback` (and `http://localhost:8787/auth/callback` for `bun run preview`) as redirect URIs. For local work, put the same four values in `.dev.vars`.
 
-Events arrive at `POST /api/event` in the format of Plausible's tracker. crownos.org forwards them from its own `/a/event` path over a service binding, adding `x-analytics-country`, `x-analytics-region`, `x-analytics-region-name` and `x-analytics-city` from Cloudflare's geolocation. The cron at 03:15 UTC pulls SourceForge's download stats for the ISO.
+Events arrive at `POST /api/event` in the format of Plausible's tracker. crownos.org forwards them from its own `/a/event` path over a service binding, adding `x-analytics-country`, `x-analytics-region`, `x-analytics-region-name` and `x-analytics-city` from Cloudflare's geolocation. The cron at 03:15 UTC pulls SourceForge's download stats for the ISO. download.crownos.org counts each ISO download that starts at byte 0 by calling the `DownloadLedger` entrypoint over a service binding; it has no public route.
 
 ## Layout
 
@@ -41,11 +41,11 @@ Events arrive at `POST /api/event` in the format of Plausible's tracker. crownos
 | `src/shell` | Page chrome (header, footer, user menu) and session bootstrap (`/api/site`, `/api/me`, segments) |
 | `src/auth` | Login page form and the 401 redirect to `/login?return_to=…` |
 | `src/dashboard` | The dashboard, ported from Plausible Analytics CE |
-| `src/dashboard/stats/downloads` | The CrownOS downloads report (clicks vs. SourceForge-served ISO downloads) |
+| `src/dashboard/stats/downloads` | The CrownOS downloads report: clicks against served ISO downloads, by source (Cloudflare, SourceForge), country and OS |
 | `src/styles` | Tailwind 4 styles |
 | `worker/src/ingest` | Event ingestion: visitor hashing, sessions, sources, bots, geolocation |
 | `worker/src/stats` | The stats query engine on D1, with daily rollups and response caching |
-| `worker/src/downloads` | SourceForge download sync and the downloads API |
+| `worker/src/downloads` | Served downloads by source: the SourceForge sync, the `DownloadLedger` entrypoint that counts Cloudflare downloads, and the downloads API |
 | `worker/src/auth` | Google sign-in and signed session cookies |
 | `worker/migrations` | D1 schema |
 

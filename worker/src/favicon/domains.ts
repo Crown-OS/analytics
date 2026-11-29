@@ -6,6 +6,7 @@ const CUSTOM_ICON_DOMAINS: Record<string, string> = {
   Sogou: "sogou.com",
   Wikipedia: "en.wikipedia.org",
   Discord: "discord.com",
+  Cloudflare: "cloudflare.com",
   Perplexity: "perplexity.ai",
   "Microsoft Teams": "microsoft.com",
   LinkedIn: "linkedin.com",

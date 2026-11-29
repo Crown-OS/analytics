@@ -7,6 +7,7 @@ import {
   dailyTotals,
   latestSyncedDate,
   osTotals,
+  sourceTotals,
 } from "./repository";
 import { syncDownloads } from "./sync";
 
@@ -18,11 +19,12 @@ function parseRange(url: URL): DateRange | null {
 }
 
 async function downloadsReport(env: Env, range: DateRange) {
-  const [timeseries, countries, operatingSystems, syncedThrough] =
+  const [timeseries, countries, operatingSystems, sources, syncedThrough] =
     await Promise.all([
       dailyTotals(env.DB, range),
       countryTotals(env.DB, range),
       osTotals(env.DB, range),
+      sourceTotals(env.DB, range),
       latestSyncedDate(env.DB),
     ]);
   return {
@@ -30,6 +32,7 @@ async function downloadsReport(env: Env, range: DateRange) {
     timeseries,
     countries,
     operating_systems: operatingSystems,
+    sources,
     synced_through: syncedThrough,
   };
 }

@@ -27,10 +27,6 @@ export const DOWNLOAD_SERIES = [
   },
 ] as const;
 
-function isSynced(date: string, syncedThrough: string | null): boolean {
-  return syncedThrough !== null && date <= syncedThrough;
-}
-
 export function buildDownloadsPoints({
   dateRange,
   today,
@@ -45,12 +41,14 @@ export function buildDownloadsPoints({
   const servedByDay = new Map(
     (served?.timeseries ?? []).map(({ date, served }) => [date, served]),
   );
-  const syncedThrough = served?.synced_through ?? null;
-  return eachDay(dateRange).map((date) => ({
-    date,
-    served: isSynced(date, syncedThrough) ? (servedByDay.get(date) ?? 0) : null,
-    clicks: date > today ? null : (clicks?.byDay.get(date) ?? 0),
-  }));
+  return eachDay(dateRange).map((date) => {
+    const isFuture = date > today;
+    return {
+      date,
+      served: isFuture ? null : (servedByDay.get(date) ?? 0),
+      clicks: isFuture ? null : (clicks?.byDay.get(date) ?? 0),
+    };
+  });
 }
 
 export function clickToServedRate(
