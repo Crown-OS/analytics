@@ -135,6 +135,19 @@ export type Query = {
   smearSessionMetrics: boolean;
   joinType: "left" | "full";
   rollupThrough?: Day | null;
+  imports: ImportState;
+};
+
+export type ImportSkipReason =
+  | "no_imported_data"
+  | "out_of_range"
+  | "unsupported_interval"
+  | "unsupported_query";
+
+export type ImportState = {
+  available: { first: Day; last: Day } | null;
+  included: boolean;
+  skipReason: ImportSkipReason | null;
 };
 
 export class QueryError extends Error {

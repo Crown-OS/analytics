@@ -27,6 +27,7 @@ import {
 export type SiteData = {
   goals: Goal[];
   statsStart: Day | null;
+  imported?: { first: Day; last: Day } | null;
   loadSegments: SegmentLoader;
 };
 
@@ -227,6 +228,11 @@ export async function buildQuery(
     statsStart: site.statsStart,
     smearSessionMetrics: false,
     joinType: "left",
+    imports: {
+      available: site.imported ?? null,
+      included: false,
+      skipReason: null,
+    },
   };
 
   validateOrderBy(query);

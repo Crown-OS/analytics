@@ -3,6 +3,7 @@ import type { Query } from "./query/types";
 const LONG_TTL = 24 * 3600;
 const SHORT_TTL = 60;
 const SETTLED_AFTER = 3600;
+const CACHE_VERSION = 2;
 
 const encoder = new TextEncoder();
 
@@ -33,6 +34,7 @@ export function cacheKey(
   return {
     ttl,
     key: {
+      version: CACHE_VERSION,
       scope,
       input,
       filters: query.filters,

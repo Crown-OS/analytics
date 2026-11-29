@@ -1,30 +1,25 @@
 import { toIso } from "../time/dates";
-import {
-  partialTimeLabels,
-  presentIndex,
-  timeDimension,
-  timeLabels,
-} from "../time/labels";
+import { partialTimeLabels, presentIndex, timeLabels } from "../time/labels";
 import { toApiFilter } from "./filters";
 import { defaultValue } from "./metrics";
 import type { ResultRow, RunOutput } from "./runner";
 import type { Include, Query } from "./types";
 
-const IMPORTS_WARNING =
-  "Imported stats are not included because the time dimension (i.e. the interval) is too short.";
+const IMPORTS_WARNINGS: Partial<Record<string, string>> = {
+  unsupported_query:
+    "Imported stats are not included in the results because query parameters are not supported. For more information, see: https://plausible.io/docs/stats-api#filtering-imported-stats",
+  unsupported_interval:
+    "Imported stats are not included because the time dimension (i.e. the interval) is too short.",
+};
 
 function importsMeta(query: Query) {
   if (!query.include.imports && !query.include.imports_meta) return {};
-  const reason =
-    timeDimension(query.dimensions) === "time:minute"
-      ? "unsupported_interval"
-      : "no_imported_data";
+  const reason = query.imports.skipReason;
+  const warning = reason ? IMPORTS_WARNINGS[reason] : undefined;
   return {
-    imports_included: false,
-    imports_skip_reason: reason,
-    ...(reason === "unsupported_interval"
-      ? { imports_warning: IMPORTS_WARNING }
-      : {}),
+    imports_included: query.imports.included,
+    ...(reason ? { imports_skip_reason: reason } : {}),
+    ...(warning ? { imports_warning: warning } : {}),
   };
 }
 

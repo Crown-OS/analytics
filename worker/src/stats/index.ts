@@ -51,7 +51,13 @@ async function query(request: Request, env: Env, site: Site, now: number) {
     now,
   );
   if (built.include.time_labels) built.include.time_label_result_indices = true;
-  const { key, ttl } = cacheKey("query", built, body, site.goals, now);
+  const { key, ttl } = cacheKey(
+    "query",
+    built,
+    body,
+    { goals: site.goals, imported: site.imported },
+    now,
+  );
   return cachedJson(key, ttl, async () =>
     toResponse(await runQuery(env.DB, built), site.domain),
   );

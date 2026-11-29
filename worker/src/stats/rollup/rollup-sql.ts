@@ -17,7 +17,23 @@ import {
 } from "./dimsets";
 
 const ROW_COLUMNS =
-  "day, v0, v1, v2, visitors, visits, pageviews, events, bounces, duration, top_ms, top_visits, sd_sum, sd_visits";
+  "day, v0, v1, v2, visitors, visits, pageviews, events, bounces, duration, top_ms, top_visits, sd_sum, sd_visits, visits AS bounce_visits, 0 AS imported";
+const IMPORTED_COLUMNS =
+  "day, v0, v1, v2, visitors, visits, pageviews, events, 0 AS bounces, 0 AS duration, 0 AS top_ms, 0 AS top_visits, 0 AS sd_sum, 0 AS sd_visits, 0 AS bounce_visits, 1 AS imported";
+
+export const IMPORTED_DIMSETS = new Set([
+  "s:",
+  "e:",
+  "s:visit:source",
+  "s:visit:referrer",
+  "s:visit:channel",
+  "s:visit:entry_page",
+  "s:visit:country",
+  "s:visit:browser",
+  "s:visit:os",
+  "s:visit:device",
+  "e:event:page",
+]);
 
 const ROLLUP_TIME = new Set(["time:day", "time:week", "time:month"]);
 
@@ -40,11 +56,12 @@ const EVENT_METRICS = new Set<Metric>([
   "percentage",
 ]);
 
-type Plan = {
+export type Plan = {
   dimset: Dimset;
   days: [string, string];
   through: string | null;
   goalNames: string[] | null;
+  imported: { first: string; last: string } | null;
 };
 
 function rollupDays(query: Query): [string, string] | null {
@@ -161,6 +178,7 @@ export function rollupSource(
   dimset: Dimset,
   [from, to]: [string, string],
   through: string | null,
+  imported: { first: string; last: string } | null = null,
 ) {
   const storedTo = through && through < to ? through : to;
   const sources: string[] = [];
@@ -172,6 +190,13 @@ export function rollupSource(
   if (liveFrom <= to)
     sources.push(
       `SELECT ${ROW_COLUMNS} FROM (${dimsetSelect(dimset, dayStart(liveFrom), dayEnd(to))})`,
+    );
+  const importedFrom =
+    imported && imported.first > from ? imported.first : from;
+  const importedTo = imported && imported.last < to ? imported.last : to;
+  if (imported && importedFrom <= importedTo)
+    sources.push(
+      `SELECT ${IMPORTED_COLUMNS} FROM imported WHERE dimset = ${lit(dimset.name)} AND day >= ${lit(importedFrom)} AND day <= ${lit(importedTo)}`,
     );
   return sources.length
     ? `(${sources.join(" UNION ALL ")})`
@@ -206,11 +231,11 @@ function baseMetric(metric: Metric): string[] {
       return [`coalesce(sum(r.${metric}), 0) AS ${metric}`];
     case "bounce_rate":
       return [
-        "CAST(coalesce(round(100.0 * sum(r.bounces) / nullif(sum(r.visits), 0)), 0) AS INTEGER) AS bounce_rate",
+        "CASE WHEN sum(r.bounce_visits) > 0 THEN CAST(round(100.0 * sum(r.bounces) / sum(r.bounce_visits)) AS INTEGER) WHEN max(r.imported) = 1 THEN NULL ELSE 0 END AS bounce_rate",
       ];
     case "visit_duration":
       return [
-        "CAST(coalesce(round(sum(r.duration) * 1.0 / nullif(sum(r.visits), 0)), 0) AS INTEGER) AS visit_duration",
+        "CASE WHEN sum(r.bounce_visits) > 0 THEN CAST(round(sum(r.duration) * 1.0 / sum(r.bounce_visits)) AS INTEGER) WHEN max(r.imported) = 1 THEN NULL ELSE 0 END AS visit_duration",
       ];
     case "views_per_visit":
       return [
@@ -231,11 +256,16 @@ function baseMetric(metric: Metric): string[] {
   }
 }
 
-function plan(part: SplitPart): Plan | null {
+export function plan(
+  part: SplitPart,
+  withImports = part.query.imports.included,
+): Plan | null {
   const query = part.query;
-  if (!query.rollupThrough || part.table === "sessions_smeared") return null;
+  const through = query.rollupThrough;
+  if (through === undefined || part.table === "sessions_smeared") return null;
   const days = rollupDays(query);
-  if (!days || query.rollupThrough < days[0]) return null;
+  if (!days) return null;
+  if (!withImports && (through === null || through < days[0])) return null;
   const time = query.dimensions.filter((d) => d.startsWith("time"));
   if (time.some((d) => !ROLLUP_TIME.has(d)) || time.length > 1) return null;
   const dimensions = query.dimensions.filter((d) => !d.startsWith("time"));
@@ -245,20 +275,25 @@ function plan(part: SplitPart): Plan | null {
     chosen = dimset ? { dimset, goalNames: null } : null;
   } else chosen = eventDimset(query, dimensions);
   if (!chosen || !metricsSupported(part, chosen.dimset)) return null;
-  return { ...chosen, days, through: query.rollupThrough };
+  const imported = withImports ? query.imports.available : null;
+  return { ...chosen, days, through, imported };
 }
+
+export const planConditions = (part: SplitPart, p: Plan) => ({
+  where: conditions(part.query.filters, p, part.query),
+  totals: conditions(removeIgnoredInTotals(part.query.filters), p, part.query),
+});
 
 export function rollupPartSql(part: SplitPart): string | null {
   const query = part.query;
   const p = plan(part);
   if (!p) return null;
-  const where = conditions(query.filters, p, query);
-  const totals = conditions(removeIgnoredInTotals(query.filters), p, query);
+  const { where, totals } = planConditions(part, p);
   if (!where || !totals) return null;
   if (p.goalNames)
     where.push(p.goalNames.length ? `r.v0 IN ${litList(p.goalNames)}` : "0");
 
-  const source = rollupSource(p.dimset, p.days, p.through);
+  const source = rollupSource(p.dimset, p.days, p.through, p.imported);
   const aliases = dimAliases(query);
   const dims = query.dimensions.map(
     (d, i) => `${dimensionExpression(d, p, query)} AS ${dimAlias(i)}`,
@@ -271,7 +306,7 @@ export function rollupPartSql(part: SplitPart): string | null {
   const joins: string[] = [];
   const columns = aliases.map((a) => `b.${a} AS ${a}`);
   const eventTotals = () =>
-    `(SELECT sum(r.visitors) AS tv FROM ${rollupSource(EVENT_TOTAL, p.days, p.through)} r)`;
+    `(SELECT sum(r.visitors) AS tv FROM ${rollupSource(EVENT_TOTAL, p.days, p.through, p.imported)} r)`;
   for (const metric of query.metrics) {
     if (metric === "percentage") {
       const total =
@@ -290,7 +325,7 @@ export function rollupPartSql(part: SplitPart): string | null {
     } else if (metric === "exit_rate") {
       const exit = dimAlias(query.dimensions.indexOf("visit:exit_page"));
       joins.push(
-        `LEFT JOIN (SELECT r.v0 AS page, sum(r.pageviews) AS pageviews FROM ${rollupSource(EVENT_PAGE, p.days, p.through)} r GROUP BY r.v0) xp ON xp.page = b.${exit}`,
+        `LEFT JOIN (SELECT r.v0 AS page, sum(r.pageviews) AS pageviews FROM ${rollupSource(EVENT_PAGE, p.days, p.through, p.imported)} r GROUP BY r.v0) xp ON xp.page = b.${exit}`,
       );
       columns.push(
         "CASE WHEN xp.pageviews > 0 THEN round(b.__visits * 100.0 / xp.pageviews, 1) END AS exit_rate",

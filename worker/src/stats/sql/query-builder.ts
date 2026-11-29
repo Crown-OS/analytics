@@ -51,14 +51,14 @@ function joinParts(parts: SplitPart[], query: Query) {
       .filter((metric) => !seen.has(metric) && seen.add(metric))
       .map((metric) =>
         (i > 0 || full) && !NULLABLE_METRICS.has(metric)
-          ? `coalesce(t${i}.${metric}, 0) AS ${metric}`
+          ? `CASE WHEN t${i}.__row IS NULL THEN 0 ELSE t${i}.${metric} END AS ${metric}`
           : `t${i}.${metric} AS ${metric}`,
       ),
   );
   const joinType = full ? "FULL JOIN" : "LEFT JOIN";
   const from = parts
     .map((part, i) => {
-      const sql = `(${partSql(part)}) t${i}`;
+      const sql = `(SELECT *, 1 AS __row FROM (${partSql(part)})) t${i}`;
       if (i === 0) return sql;
       const left = (a: string) =>
         full && i > 1

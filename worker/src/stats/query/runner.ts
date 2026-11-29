@@ -1,4 +1,5 @@
 import { goalType, toplevelScrollGoalFilters } from "../goals";
+import { decideImports } from "../rollup/imports";
 import { ensureRollups } from "../rollup/materialize";
 import { buildSql } from "../sql/query-builder";
 import { resolveRegexFilters } from "../sql/regex-resolver";
@@ -101,14 +102,12 @@ function comparisonFilters(query: Query, main: ResultRow[]): Filter[] {
 
 function comparisonQueryFor(query: Query, main: ResultRow[] | null): Query {
   const base: Query = { ...query, range: query.comparisonRange ?? query.range };
-  if (!main) return optimize(base);
-  const extra = comparisonFilters(query, main);
-  if (extra.length === 0) return optimize(base);
-  return optimize({
-    ...base,
-    filters: [...base.filters, ...extra],
-    pagination: null,
-  });
+  const extra = main ? comparisonFilters(query, main) : [];
+  const shaped =
+    extra.length === 0
+      ? base
+      : { ...base, filters: [...base.filters, ...extra], pagination: null };
+  return decideImports(optimize(shaped));
 }
 
 const key = (dimensions: (string | number)[]) => JSON.stringify(dimensions);
@@ -184,7 +183,7 @@ export async function prepareQuery(
   through?: Day | null,
 ) {
   const filters = await resolveRegexFilters(db, query);
-  return optimize({ ...query, filters, rollupThrough: through });
+  return decideImports(optimize({ ...query, filters, rollupThrough: through }));
 }
 
 const dayAligned = (query: Query) => query.range.first % 86400 === 0;
