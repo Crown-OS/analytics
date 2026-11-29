@@ -7,6 +7,7 @@ import type { Metric } from "../metrics";
 import { useMainGraphQuery } from "./fetch-main-graph";
 import { useTopStatsQuery } from "./fetch-top-stats";
 import { useGraphIntervalContext } from "./graph-interval-context";
+import { ImportedDataNote } from "./imported-data-note";
 import { useSetImportsIncluded } from "./imports-included-context";
 import { MainGraph, MainGraphContainer, useMainGraphWidth } from "./main-graph";
 import TopStats from "./top-stats";
@@ -141,6 +142,7 @@ export default function VisitorGraph() {
           )}
         </MainGraphContainer>
       </div>
+      {topStatsApiState.data?.meta.imports_included && <ImportedDataNote />}
 
       {(!(topStatsApiState.data && mainGraphApiState.data) ||
         showFullLoader) && <Loader />}
