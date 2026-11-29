@@ -1,19 +1,28 @@
 import type { DownloadDay } from "./sourceforge";
+import { DOWNLOAD_SOURCES } from "./sources";
 
 export type DateRange = { from: string; to: string };
 export type NamedCount = { name: string; served: number };
+export type ServedRow = {
+  date: string;
+  source: string;
+  country: string;
+  os: string;
+};
+
+const SOURCEFORGE = DOWNLOAD_SOURCES.sourceforge;
 
 export async function saveDownloadDay(db: D1Database, day: DownloadDay) {
   await db.batch([
     db
-      .prepare("DELETE FROM sourceforge_downloads WHERE date = ?")
-      .bind(day.date),
+      .prepare("DELETE FROM served_downloads WHERE date = ? AND source = ?")
+      .bind(day.date, SOURCEFORGE),
     ...day.rows.map((row) =>
       db
         .prepare(
-          "INSERT INTO sourceforge_downloads (date, country, os, served) VALUES (?, ?, ?, ?)",
+          "INSERT INTO served_downloads (date, source, country, os, served) VALUES (?, ?, ?, ?, ?)",
         )
-        .bind(day.date, row.country, row.os, row.served),
+        .bind(day.date, SOURCEFORGE, row.country, row.os, row.served),
     ),
     db
       .prepare(
@@ -21,6 +30,15 @@ export async function saveDownloadDay(db: D1Database, day: DownloadDay) {
       )
       .bind(day.date, day.total, new Date().toISOString()),
   ]);
+}
+
+export async function countServedDownload(db: D1Database, row: ServedRow) {
+  await db
+    .prepare(
+      "INSERT INTO served_downloads (date, source, country, os, served) VALUES (?, ?, ?, ?, 1) ON CONFLICT(date, source, country, os) DO UPDATE SET served = served + 1",
+    )
+    .bind(row.date, row.source, row.country, row.os)
+    .run();
 }
 
 export async function syncedDates(db: D1Database, range: DateRange) {
@@ -40,21 +58,19 @@ export async function latestSyncedDate(db: D1Database) {
 export async function dailyTotals(db: D1Database, range: DateRange) {
   const { results } = await db
     .prepare(
-      "SELECT date, total AS served FROM sourceforge_days WHERE date BETWEEN ? AND ? ORDER BY date",
+      "SELECT date, SUM(served) AS served FROM served_downloads WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date",
     )
     .bind(range.from, range.to)
     .all<{ date: string; served: number }>();
   return results;
 }
 
-async function totalsBy(
-  db: D1Database,
-  column: "country" | "os",
-  range: DateRange,
-) {
+type Dimension = "country" | "os" | "source";
+
+async function totalsBy(db: D1Database, column: Dimension, range: DateRange) {
   const { results } = await db
     .prepare(
-      `SELECT ${column} AS name, SUM(served) AS served FROM sourceforge_downloads WHERE date BETWEEN ? AND ? GROUP BY ${column} ORDER BY served DESC, name`,
+      `SELECT ${column} AS name, SUM(served) AS served FROM served_downloads WHERE date BETWEEN ? AND ? GROUP BY ${column} ORDER BY served DESC, name`,
     )
     .bind(range.from, range.to)
     .all<NamedCount>();
@@ -66,3 +82,6 @@ export const countryTotals = (db: D1Database, range: DateRange) =>
 
 export const osTotals = (db: D1Database, range: DateRange) =>
   totalsBy(db, "os", range);
+
+export const sourceTotals = (db: D1Database, range: DateRange) =>
+  totalsBy(db, "source", range);

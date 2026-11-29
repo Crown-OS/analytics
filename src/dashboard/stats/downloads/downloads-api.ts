@@ -2,6 +2,7 @@ import * as api from "../../api";
 
 export const DOWNLOAD_GOAL = "Download ISO";
 export const PLACEMENT_PROP = "placement";
+export const MIRROR_PROP = "mirror";
 
 export type DateRange = [string, string];
 
@@ -12,6 +13,7 @@ export type ServedDownloads = {
   timeseries: { date: string; served: number }[];
   countries: ServedBreakdownItem[];
   operating_systems: ServedBreakdownItem[];
+  sources: ServedBreakdownItem[];
   synced_through: string | null;
 };
 

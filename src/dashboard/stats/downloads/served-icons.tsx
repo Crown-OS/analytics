@@ -1,6 +1,7 @@
 import { OsIcon } from "../devices/icons";
 import { COUNTRIES_BY_TWO_LETTER_CODE } from "../locations/countries";
 import { FlagEmoji } from "../locations/flag-emoji";
+import { SourceFavicon } from "../sources/source-favicon";
 
 const OS_ALIASES: Record<string, string> = {
   Linux: "GNU/Linux",
@@ -36,4 +37,8 @@ export const CountryIcon = (name: string) => (
 
 export const ServedOsIcon = (name: string) => (
   <OsIcon dimensionValue={OS_ALIASES[name] ?? name} />
+);
+
+export const ServedSourceIcon = (name: string) => (
+  <SourceFavicon name={name} className="size-4 mr-2" />
 );

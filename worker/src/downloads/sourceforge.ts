@@ -1,4 +1,4 @@
-const UNKNOWN = "Unknown";
+import { UNKNOWN } from "./sources";
 
 type StatsResponse = {
   downloads?: [string, number][];

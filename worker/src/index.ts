@@ -7,6 +7,8 @@ import { json, redirect } from "./http";
 import { handleEvent } from "./ingest";
 import { handleSiteApi, handleStatsApi, isSiteApi } from "./stats";
 
+export { DownloadLedger } from "./downloads";
+
 const PUBLIC_ASSET_PREFIXES = [
   "/_next/",
   "/login",
