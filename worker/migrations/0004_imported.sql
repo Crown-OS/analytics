@@ -1,0 +1,22 @@
+CREATE TABLE imported (
+  dimset TEXT NOT NULL,
+  day TEXT NOT NULL,
+  v0 TEXT NOT NULL DEFAULT '',
+  v1 TEXT NOT NULL DEFAULT '',
+  v2 TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL,
+  visitors INTEGER NOT NULL DEFAULT 0,
+  visits INTEGER NOT NULL DEFAULT 0,
+  pageviews INTEGER NOT NULL DEFAULT 0,
+  events INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dimset, day, v0, v1, v2, source)
+) WITHOUT ROWID;
+
+CREATE TABLE import_runs (
+  source TEXT PRIMARY KEY,
+  first_day TEXT NOT NULL,
+  last_day TEXT NOT NULL,
+  pageviews INTEGER NOT NULL,
+  visits INTEGER NOT NULL,
+  imported_at INTEGER NOT NULL
+) WITHOUT ROWID;
